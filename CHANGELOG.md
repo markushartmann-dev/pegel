@@ -6,6 +6,12 @@ Alle nennenswerten Änderungen an Pegel. Format nach [Keep a Changelog](https://
 
 ## [Unveröffentlicht]
 
+## [1.6.2] – 2026-11-22
+
+### Behoben
+- **Kein Flackern mehr beim Wechseln der Rubrik:** Statt eines kurz aufblitzenden Platzhalters bleibt die bisherige Seite sichtbar, bis die neue geladen ist. Ein dezenter Balken am angetippten Menüpunkt zeigt das Laden an.
+- **Aktuelle Werte nach dem Öffnen:** Kommt die App nach mehr als 30 Sekunden aus dem Hintergrund zurück (z. B. die installierte App auf dem iPhone am nächsten Morgen), lädt sie Schätzung und Zahlen automatisch neu. Solange sie geöffnet bleibt, aktualisiert sie sich zusätzlich alle 5 Minuten.
+
 ## [1.6.1] – 2026-11-21
 
 ### Sicherheit

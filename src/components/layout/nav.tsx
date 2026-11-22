@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -39,6 +39,20 @@ const MAIN = [
 
 // Reihenfolge der unteren Leiste; mit „Mehr“ als 5. Eintrag steht „Erfassen“ genau in der Mitte.
 const MOBILE_PRIMARY = ["/dashboard", "/kalender", "/erfassen", "/statistik"];
+
+/**
+ * Ladeanzeige am angetippten Menüpunkt. Ersetzt die früheren Platzhalter-Seiten (loading.tsx),
+ * die bei jedem Wechsel kurz aufblitzten: Die alte Seite bleibt sichtbar, bis die neue da ist.
+ */
+function NavPending({ className }: { className?: string }) {
+  const { pending } = useLinkStatus();
+  return (
+    <span
+      aria-hidden
+      className={cn("pointer-events-none absolute h-0.5 rounded-full bg-primary transition-opacity duration-150", pending ? "animate-pulse opacity-100" : "opacity-0", className)}
+    />
+  );
+}
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -84,12 +98,13 @@ export function Sidebar({ name, email, isAdmin }: { name: string; email: string;
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                    "relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
                     active ? "bg-[color-mix(in_oklab,var(--primary)_14%,transparent)] font-medium text-primary" : "text-fg-muted hover:bg-muted hover:text-fg",
                   )}
                 >
                   <Icon className="size-4" aria-hidden />
                   {label}
+                  <NavPending className="inset-x-3 bottom-0.5" />
                 </Link>
               </li>
             );
@@ -141,7 +156,7 @@ export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
                 <Link
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-primary" : "text-fg-muted")}
+                  className={cn("relative flex flex-col items-center gap-0.5 py-2 text-[11px]", active ? "text-primary" : "text-fg-muted")}
                 >
                   {isLog ? (
                     <span className="-mt-5 flex size-11 items-center justify-center rounded-full bg-primary text-primary-fg shadow-lg">
@@ -151,6 +166,7 @@ export function MobileNav({ isAdmin }: { isAdmin: boolean }) {
                     <Icon className="size-5" aria-hidden />
                   )}
                   {label}
+                  <NavPending className="inset-x-5 top-0" />
                 </Link>
               </li>
             );

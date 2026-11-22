@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireOnboardedUser } from "@/server/page-auth";
 import { MobileNav, SessionKeepAlive, Sidebar } from "@/components/layout/nav";
 import { TimezoneSync } from "@/components/layout/timezone-sync";
+import { FreshOnResume } from "@/components/layout/fresh-on-resume";
 import { getAppVersion } from "@/server/changelog";
 import { t } from "@/i18n";
 
@@ -38,6 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </footer>
       </div>
       <SessionKeepAlive />
+      <FreshOnResume />
       <TimezoneSync timezone={user.timezone} auto={user.timezoneAuto} />
     </div>
   );
