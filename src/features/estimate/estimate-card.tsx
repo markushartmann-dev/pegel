@@ -3,7 +3,7 @@ import { Activity, AlertTriangle, Clock } from "lucide-react";
 import { Alert, Badge, Card, CardHeader, LinkButton } from "@/components/ui";
 import { EstimateChart } from "@/components/charts";
 import { formatDuration, formatPromille } from "@/lib/calculations/widmark";
-import { formatDateTime, formatTime } from "@/lib/dates";
+import { dayKey, formatDateTime, formatTime } from "@/lib/dates";
 import { t } from "@/i18n";
 import type { EstimateDTO } from "@/server/services/estimate";
 import { RefreshButton } from "./refresh-button";
@@ -76,7 +76,11 @@ export function EstimateCard({ estimate, timezone }: { estimate: EstimateDTO; ti
             <div>
               <p className="text-xs uppercase tracking-wide text-fg-muted">{t.estimate.peak}</p>
               <p className="text-xl font-semibold tabular">{formatPromille(estimate.peak)}</p>
-              <p className="text-xs text-fg-muted tabular">um {formatTime(new Date(estimate.peakAt), timezone)} Uhr</p>
+              <p className="text-xs text-fg-muted tabular">
+                {dayKey(new Date(estimate.peakAt), timezone) === dayKey(new Date(estimate.now), timezone)
+                  ? `um ${formatTime(new Date(estimate.peakAt), timezone)} Uhr`
+                  : `am ${formatDateTime(new Date(estimate.peakAt), timezone)} Uhr`}
+              </p>
             </div>
           </div>
           {estimate.flags.length > 0 && (

@@ -62,7 +62,7 @@ Da Aufnahme und Abbau stückweise konstant sind, ist der Verlauf stückweise lin
 ## 4. Ausgabe
 
 - **Aktueller Modellwert** mit **Spanne**: niedrig = r + 10 % und β = 0,20 ‰/h; hoch = r − 10 % und β = 0,10 ‰/h.
-- **Höchster Modellwert** und Zeitpunkt (kann bei laufender Resorption in der Zukunft liegen).
+- **Höchster Modellwert** und Zeitpunkt der laufenden Trinkphase, also seit der Modellwert zuletzt 0,0 ‰ war (kann bei laufender Resorption in der Zukunft liegen). Frühere Abende im 72-Stunden-Fenster zählen nicht mit.
 - **Rechnerischer Nullzeitpunkt** (Ende der letzten Stützstelle) mit Spanne, verbleibende Dauer auf 5 Minuten gerundet.
 - **Hinweise:** Resorption läuft, Wert steigt, Einträge in der Zukunft ignoriert, eigener Faktor, sehr hoher Wert (≥ 2,0 ‰ – Modell besonders ungenau, Notrufhinweis).
 - Status `no_data` (keine Einträge in 72 h → keine Prognose), `zero` (Modellwert bereits 0), `unavailable` (Profil fehlt/ungültig).

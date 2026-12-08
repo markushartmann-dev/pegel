@@ -163,6 +163,23 @@ describe("Schätzung und Prognose", () => {
     expect(res.flags).not.toContain("ABSORPTION_IN_PROGRESS");
   });
 
+  it("Höchstwert nur aus der laufenden Trinkphase, nicht vom Vorabend", () => {
+    const res = estimate(
+      [
+        { at: T0 - 24 * H, grams: 60 }, // Vorabend: deutlich höherer Wert
+        { at: T0, grams: 20 },
+        { at: T0 + H, grams: 20 },
+      ],
+      male80,
+      T0 + 1.5 * H,
+    );
+    expect(res.status).toBe("ok");
+    if (res.status !== "ok") return;
+    expect(res.peakAt).toBeGreaterThanOrEqual(T0);
+    expect(res.peak).toBeLessThan(60 / (0.68 * 80) - 0.2);
+    expect(res.peak).toBeGreaterThanOrEqual(res.current);
+  });
+
   it("markiert laufende Resorption und steigenden Wert", () => {
     const res = estimate([{ at: T0, grams: 30 }], male80, T0 + 10 * 60_000);
     expect(res.status).toBe("ok");

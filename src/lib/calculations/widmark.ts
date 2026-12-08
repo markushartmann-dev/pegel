@@ -352,17 +352,18 @@ export function estimate(
   if (valueAt(trajectory, now + 60_000) > current) flags.add("STILL_RISING");
   if (profile.distributionModel === "CUSTOM") flags.add("CUSTOM_FACTOR");
 
-  let peak = 0;
-  let peakAt = trajectory[0].t;
-  for (const p of trajectory) {
-    if (p.t <= now && p.promille > peak) {
-      peak = p.promille;
-      peakAt = p.t;
-    }
+  // Höchstwert nur der laufenden Trinkphase: ab dem letzten Zeitpunkt vor `now`, an dem
+  // der Modellwert 0 war. Frühere Abende im 72-h-Fenster zählen nicht mit. Bei noch
+  // laufender Resorption kann der Höchstwert in der Zukunft liegen.
+  let episodeStart = 0;
+  for (let i = 0; i < trajectory.length && trajectory[i].t <= now; i++) {
+    if (trajectory[i].promille === 0) episodeStart = i;
   }
-  // Bei noch laufender Resorption kann der Höchstwert in der Zukunft liegen.
-  for (const p of trajectory) {
-    if (p.t > now && p.promille > peak) {
+  let peak = 0;
+  let peakAt = trajectory[episodeStart].t;
+  for (let i = episodeStart; i < trajectory.length; i++) {
+    const p = trajectory[i];
+    if (p.promille > peak) {
       peak = p.promille;
       peakAt = p.t;
     }

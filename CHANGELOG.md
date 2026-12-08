@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Pegel. Format nach [Keep a Changelog](https://
 
 ## [Unveröffentlicht]
 
+## [1.6.3] – 2026-12-08
+
+### Behoben
+- **Höchster Modellwert passt wieder zum Diagramm:** Er bezieht sich nur noch auf die laufende Trinkphase. Bisher konnte er von einem früheren Abend innerhalb der letzten 72 Stunden stammen und zeigte dann nur die Uhrzeit ohne Datum. Liegt der Höchstwert an einem anderen Tag (z. B. nach Mitternacht), steht jetzt das Datum dabei.
+
 ## [1.6.2] – 2026-11-22
 
 ### Behoben
