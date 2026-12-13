@@ -14,6 +14,7 @@ describe("alcoholGrams", () => {
     ["Bier 0,5 l", 500, 5, 19.725],
     ["Sekt", 100, 11, 8.679],
     ["Radler 0,5 l", 500, 2.5, 9.8625],
+    ["Old Fashioned", 60, 45, 21.303],
   ])("Standardgetränk %s", (name, ml, abv, expected) => {
     const def = DEFAULT_BEVERAGES.find((b) => b.name === name);
     expect(def, `Standardgetränk ${name} fehlt`).toBeDefined();
