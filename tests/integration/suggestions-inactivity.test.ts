@@ -5,6 +5,7 @@ import * as suggestion from "@/app/api/v1/beverages/[id]/suggestion/route";
 import * as adminSuggestions from "@/app/api/v1/admin/suggestions/route";
 import * as adminReview from "@/app/api/v1/admin/suggestions/[id]/route";
 import * as community from "@/app/api/v1/community/route";
+import * as adminSettings from "@/app/api/v1/admin/settings/route";
 import * as entries from "@/app/api/v1/entries/route";
 import { toLocalDateTimeInput } from "@/lib/dates";
 import { beverageId, call, makeAdmin, onboardedUser, resetDb } from "./helpers";
@@ -79,7 +80,7 @@ describe("Eigene Getränke für alle vorschlagen", () => {
 });
 
 describe("Community blendet Inaktive aus", () => {
-  it("wer seit über 7 Tagen nicht aktiv war, fehlt im Ranking und kommt mit Aktivität zurück", async () => {
+  it("wer seit über 30 Tagen nicht aktiv war, fehlt im Ranking und kommt mit Aktivität zurück", async () => {
     const viewer = await onboardedUser();
     const active = await onboardedUser();
     const idle = await onboardedUser();
@@ -92,7 +93,7 @@ describe("Community blendet Inaktive aus", () => {
       });
     }
     await prisma.user.updateMany({ where: { id: { in: [viewer.id, active.id, idle.id] } }, data: { communityOptIn: true } });
-    const old = new Date(Date.now() - 8 * 86_400_000);
+    const old = new Date(Date.now() - 31 * 86_400_000);
     await prisma.user.update({ where: { id: idle.id }, data: { lastActiveAt: old, lastLoginAt: old } });
 
     let r = await call(community.GET, { cookie: viewer.cookie, query: { period: "week" } });
@@ -105,5 +106,29 @@ describe("Community blendet Inaktive aus", () => {
     r = await call(community.GET, { cookie: viewer.cookie, query: { period: "week" } });
     expect((r.json.top as unknown[]).length).toBe(2);
     expect(r.json.participantsTotal).toBe(3);
+  });
+
+  it("Admins stellen die Frist ein, andere nicht; ungültige Werte werden abgelehnt", async () => {
+    const admin = await onboardedUser();
+    await makeAdmin(admin);
+    const user = await onboardedUser();
+    const idle = await onboardedUser();
+    await prisma.user.updateMany({ where: { id: { in: [admin.id, user.id, idle.id] } }, data: { communityOptIn: true } });
+    const old = new Date(Date.now() - 10 * 86_400_000);
+    await prisma.user.update({ where: { id: idle.id }, data: { lastActiveAt: old, lastLoginAt: old } });
+    const count = async () => (await call(community.GET, { cookie: user.cookie, query: { period: "week" } })).json.participantsTotal;
+    const patch = (cookie: string, communityInactiveDays: unknown) => call(adminSettings.PATCH, { method: "PATCH", cookie, body: { communityInactiveDays } });
+
+    expect((await call(adminSettings.GET, { cookie: admin.cookie })).json.settings).toEqual({ communityInactiveDays: 30 });
+    expect(await count()).toBe(3);
+
+    expect((await patch(user.cookie, 7)).status).toBe(403);
+    expect((await call(adminSettings.GET, { cookie: user.cookie })).status).toBe(403);
+    for (const bad of [0, 366, 7.5, "7", null]) expect((await patch(admin.cookie, bad)).status).toBe(400);
+    expect(await count()).toBe(3);
+
+    expect((await patch(admin.cookie, 7)).status).toBe(200);
+    expect(await count()).toBe(2);
+    expect(await prisma.auditLog.count({ where: { action: "admin.app_settings_changed", actorId: admin.id } })).toBe(1);
   });
 });

@@ -232,12 +232,72 @@ describe("Schätzung und Prognose", () => {
   });
 });
 
+describe("Gegenprobe mit unabhängiger Simulation", () => {
+  /** Sekundenweise Aufnahme und Abbau, ohne die Stützstellen-Logik der App. */
+  function simulate(drinks: { at: number; grams: number }[], weight: number, seconds: number) {
+    const out: number[] = [];
+    let c = 0;
+    for (let s = 0; s <= seconds; s++) {
+      out.push(c);
+      const t = T0 + s * 1000;
+      let intake = 0;
+      for (const d of drinks) if (t >= d.at && t < d.at + 30 * 60_000) intake += d.grams / (0.68 * weight) / 1800;
+      c = Math.max(0, c + intake - 0.15 / 3600);
+    }
+    return out;
+  }
+
+  it("stimmt für 60 zufällige Abende überein (Verlauf, aktueller Wert, Höchstwert)", () => {
+    let seed = 7;
+    const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    let compared = 0;
+    for (let k = 0; k < 60; k++) {
+      const weightKg = 50 + Math.floor(rnd() * 70);
+      const drinks = Array.from({ length: 1 + Math.floor(rnd() * 7) }, () => ({ at: T0 + Math.floor(rnd() * 480) * 60_000, grams: 2 + rnd() * 30 }));
+      const now = T0 + 480 * 60_000;
+      const ref = simulate(drinks, weightKg, 30 * 3600);
+      const res = estimate(drinks, { ...male80, weightKg }, now);
+      const i = (now - T0) / 1000;
+      if (res.status !== "ok") {
+        expect(ref[i]).toBeLessThan(0.002);
+        continue;
+      }
+      compared++;
+      expect(Math.abs(res.current - ref[i])).toBeLessThan(0.002);
+      for (let j = 0; j < ref.length; j += 300) expect(Math.abs(valueAt(res.trajectory, T0 + j * 1000) - ref[j])).toBeLessThan(0.002);
+      if (ref[i] > 0.01) {
+        let from = i;
+        while (from > 0 && ref[from] > 0) from--;
+        let to = i;
+        while (to < ref.length && ref[to] > 0) to++;
+        expect(Math.abs(res.peak - Math.max(...ref.slice(from, to)))).toBeLessThan(0.002);
+      }
+    }
+    expect(compared).toBeGreaterThan(30);
+  });
+
+  it("Handrechnung: zwei Bier 0,5 l (5 %) im Abstand von einer Stunde, 80 kg", () => {
+    const grams = 500 * 0.05 * 0.789; // 19,725 g → je 0,3626 ‰
+    const res = estimate([{ at: T0, grams }, { at: T0 + H, grams }], male80, T0 + 2 * H);
+    if (res.status !== "ok") throw new Error(res.status);
+    expect(res.current).toBeCloseTo((2 * grams) / 54.4 - 2 * 0.15, 6); // 0,43 ‰
+    expect(res.peak).toBeCloseTo((2 * grams) / 54.4 - 1.5 * 0.15, 6); // 0,50 ‰
+  });
+});
+
 describe("Kurvenabtastung", () => {
+  it("enthält die Spitze, auch wenn sie zwischen zwei Rasterpunkten liegt", () => {
+    const traj = buildTrajectory([{ at: T0 + 7 * 60_000, grams: 20 }], 0.68, 80);
+    const s = sampleCurve(traj, T0, T0 + 3 * H, 15);
+    expect(Math.max(...s.map((p) => p.promille))).toBeCloseTo(Math.max(...traj.map((p) => p.promille)), 12);
+    expect(s.every((p, i) => i === 0 || p.t > s[i - 1].t)).toBe(true);
+  });
+
   it("liefert Werte im Raster und ≥ 0", () => {
     const traj = buildTrajectory([{ at: T0, grams: 20 }], 0.68, 80);
     const s = sampleCurve(traj, T0 - H, T0 + 6 * H, 15);
     expect(s[0].promille).toBe(0);
-    expect(s.length).toBe(7 * 4 + 1);
+    expect(s.length).toBe(7 * 4 + 1 + 1); // Raster + Nulldurchgang
     expect(s.every((p) => p.promille >= 0)).toBe(true);
   });
 });

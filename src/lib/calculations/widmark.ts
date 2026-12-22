@@ -264,14 +264,17 @@ export function valueAt(points: readonly CurvePoint[], t: number): number {
   return a.promille + ((b.promille - a.promille) * (t - a.t)) / (b.t - a.t);
 }
 
-/** Abgetasteter Verlauf für Diagramme. */
+/**
+ * Abgetasteter Verlauf für Diagramme. Die Stützstellen selbst sind immer enthalten, damit
+ * Spitzen und Knicke nicht zwischen zwei Abtastpunkten verschwinden.
+ */
 export function sampleCurve(points: readonly CurvePoint[], from: number, to: number, stepMinutes = 10): CurvePoint[] {
   if (to <= from) return [];
   const step = Math.max(1, stepMinutes) * 60_000;
-  const out: CurvePoint[] = [];
-  for (let t = from; t <= to; t += step) out.push({ t, promille: valueAt(points, t) });
-  if (out[out.length - 1]?.t !== to) out.push({ t: to, promille: valueAt(points, to) });
-  return out;
+  const times = new Set<number>([to]);
+  for (let t = from; t <= to; t += step) times.add(t);
+  for (const p of points) if (p.t > from && p.t < to) times.add(p.t);
+  return [...times].sort((a, b) => a - b).map((t) => ({ t, promille: valueAt(points, t) }));
 }
 
 export type EstimateFlag =

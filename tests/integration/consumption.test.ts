@@ -5,6 +5,7 @@ import * as beverages from "@/app/api/v1/beverages/route";
 import * as beverage from "@/app/api/v1/beverages/[id]/route";
 import * as entries from "@/app/api/v1/entries/route";
 import * as entry from "@/app/api/v1/entries/[id]/route";
+import * as repeat from "@/app/api/v1/entries/[id]/repeat/route";
 import * as calendar from "@/app/api/v1/calendar/route";
 import * as calendarDay from "@/app/api/v1/calendar/day/route";
 import * as statistics from "@/app/api/v1/statistics/route";
@@ -216,5 +217,38 @@ describe("Zeitstempel in der Datenbank", () => {
     await client.end();
     // 15.01.2026 20:00 in Berlin = 19:00 UTC
     expect(Number(rows[0].e)).toBe(Date.UTC(2026, 0, 15, 19, 0) / 1000);
+  });
+});
+
+describe("Letztes Getränk wiederholen", () => {
+  it("kopiert den Snapshot mit aktuellem Zeitpunkt, auch nach dem Archivieren, ohne Notiz und ohne Doppelbuchung", async () => {
+    const u = await onboardedUser();
+    const own = await call(beverages.POST, { method: "POST", cookie: u.cookie, body: { name: "Kellerbier", volumeMl: 500, abv: 5, category: "BEER" } });
+    const bevId = (own.json.beverage as { id: string }).id;
+    const first = await logEntry(u.cookie, { beverageId: bevId, servings: 2, abv: 5.6, note: "Geburtstag", consumedAtLocal: nowLocal(-120) });
+    const src = first.json.entry as { id: string; alcoholGrams: number };
+    await call(beverage.DELETE, { method: "DELETE", cookie: u.cookie, params: { id: bevId } });
+
+    const body = { clientRequestId: randomUUID() };
+    const r = await call(repeat.POST, { method: "POST", cookie: u.cookie, params: { id: src.id }, body });
+    expect(r.status).toBe(201);
+    const copy = r.json.entry as { id: string; consumedAt: string };
+    expect(copy).toMatchObject({ beverageName: "Kellerbier", servings: 2, abv: 5.6, volumeMl: 500, alcoholGrams: src.alcoholGrams, note: null });
+    expect(copy.id).not.toBe(src.id);
+    expect(Math.abs(Date.now() - new Date(copy.consumedAt).getTime())).toBeLessThan(10_000);
+
+    const again = await call(repeat.POST, { method: "POST", cookie: u.cookie, params: { id: src.id }, body });
+    expect(again.status).toBe(200);
+    expect((again.json.entry as { id: string }).id).toBe(copy.id);
+    expect(await prisma.consumptionEntry.count({ where: { userId: u.id } })).toBe(2);
+  });
+
+  it("fremde Einträge lassen sich nicht wiederholen", async () => {
+    const u = await onboardedUser();
+    const other = await onboardedUser();
+    const e = await logEntry(u.cookie, { beverageId: await beverageId("Sekt") });
+    const id = (e.json.entry as { id: string }).id;
+    expect((await call(repeat.POST, { method: "POST", cookie: other.cookie, params: { id }, body: {} })).status).toBe(404);
+    expect(await prisma.consumptionEntry.count()).toBe(1);
   });
 });

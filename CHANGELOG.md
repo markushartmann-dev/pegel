@@ -6,6 +6,19 @@ Alle nennenswerten Änderungen an Pegel. Format nach [Keep a Changelog](https://
 
 ## [Unveröffentlicht]
 
+## [1.7.0] – 2026-12-22
+
+### Neu
+- **Letztes Getränk nochmal:** Unter „Heute erfasst“ steht jetzt ein Knopf, der das zuletzt erfasste Getränk mit einem Tipp und der aktuellen Uhrzeit noch einmal einträgt. Menge, Alkoholgehalt und Portionen werden übernommen, die Notiz nicht.
+- **Frist für Inaktive einstellbar:** Admins legen in der Administration fest, nach wie vielen Tagen ohne Aktivität jemand in der Community ausgeblendet wird.
+
+### Geändert
+- Die Frist beträgt jetzt 30 statt 7 Tage. Die Umgebungsvariable `COMMUNITY_INACTIVE_DAYS` entfällt und wird nicht mehr ausgewertet.
+
+### Behoben
+- **Achse im Modellverlauf:** Zwischenwerte wie 0,15 ‰ wurden gerundet als „0,2“ beschriftet, dadurch lag die Kurve scheinbar falsch. Sie stehen jetzt genau da.
+- **Spitzen im Modellverlauf:** Der höchste Punkt ist immer eingezeichnet. Bisher konnte er zwischen zwei Messpunkten des Diagramms liegen und im Kalender etwas zu niedrig angegeben werden.
+
 ## [1.6.3] – 2026-12-08
 
 ### Behoben

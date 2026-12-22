@@ -3,6 +3,7 @@
  * Formulare im Browser nutzen dieselben Grenzen nur zur Vorabprüfung.
  */
 import { z } from "zod";
+import { COMMUNITY_INACTIVE_DAYS } from "./app-settings";
 import { LIMITS } from "./calculations/alcohol";
 import { PROFILE_LIMITS } from "./calculations/widmark";
 import { isValidClock, isValidDayKey, isValidTimeZone } from "./dates";
@@ -65,6 +66,9 @@ export const entryInputSchema = z.object({
   clientRequestId: z.string().uuid().optional(),
 });
 export type EntryInput = z.infer<typeof entryInputSchema>;
+
+/** Eintrag wiederholen: nur die Kennung gegen Doppelbuchungen. */
+export const entryRepeatSchema = z.object({ clientRequestId: z.string().uuid().optional() });
 
 export const entryUpdateSchema = z.object({
   servings: entryInputSchema.shape.servings.optional(),
@@ -170,6 +174,16 @@ export const communitySchema = z
       ctx.addIssue({ code: "custom", path: ["pseudonym"], message: "Bitte ein Pseudonym angeben." });
     }
   });
+
+const inactiveDaysMessage = `Bitte eine ganze Zahl von ${COMMUNITY_INACTIVE_DAYS.min} bis ${COMMUNITY_INACTIVE_DAYS.max} Tagen angeben.`;
+
+export const appSettingsSchema = z.object({
+  communityInactiveDays: z
+    .number({ error: inactiveDaysMessage })
+    .int(inactiveDaysMessage)
+    .min(COMMUNITY_INACTIVE_DAYS.min, inactiveDaysMessage)
+    .max(COMMUNITY_INACTIVE_DAYS.max, inactiveDaysMessage),
+});
 
 export const notificationSettingsSchema = z.object({
   notificationsEnabled: z.boolean().optional(),

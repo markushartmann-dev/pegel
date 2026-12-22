@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Alert } from "@/components/ui";
 import { ImprintContact, imprintConfigured } from "@/components/imprint-contact";
-import { env } from "@/server/env";
+import { getAppSettings } from "@/server/services/app-settings";
 
 export const metadata: Metadata = { title: "Datenschutz" };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { communityInactiveDays } = await getAppSettings();
   return (
     <article>
       <h1>Datenschutzhinweise</h1>
@@ -43,7 +44,7 @@ export default function PrivacyPage() {
         Deine Einträge sind nur für dich sichtbar. Administratoren sehen Kontodaten, Aktivitätszeitpunkte und aggregierte Zahlen (z. B. Anzahl der
         Einträge), aber keine einzelnen Konsum- oder Sporteinträge. Die Teilnahme am Community-Ranking ist voreingestellt; du kannst sie bei der Einrichtung und
         jederzeit unter „Community“ abwählen. Angezeigt werden ausschließlich deine Gesamtmenge und deine Sportminuten (Summe und Anzahl der Einheiten) unter deinem Anzeigenamen oder einem Pseudonym,
-        und nur für angemeldete Benutzer dieser Installation. Warst du {env.communityInactiveDays} Tage nicht in der App, wirst du ausgeblendet, bis du dich wieder anmeldest.
+        und nur für angemeldete Benutzer dieser Installation. Warst du {communityInactiveDays} Tage nicht in der App, wirst du ausgeblendet, bis du dich wieder anmeldest.
       </p>
 
       <h2>5. Speicherort und Empfänger</h2>

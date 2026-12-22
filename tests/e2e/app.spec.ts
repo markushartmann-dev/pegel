@@ -274,3 +274,24 @@ test("Auf dem Handy passt jede Seite ohne seitliches Scrollen; Neuigkeiten behal
   await page.mouse.wheel(0, 3000);
   await expect(page.getByRole("link", { name: "Zur App" })).toBeInViewport();
 });
+
+test("Letztes Getränk mit einem Tipp wiederholen; Admin stellt die Inaktiv-Frist ein", async ({ page }) => {
+  await login(page, admin.email);
+  await page.goto("/erfassen");
+  const edit = page.getByRole("button", { name: /bearbeiten$/ });
+  const before = await edit.count();
+  await page.getByRole("button", { name: /^Nochmal: / }).click();
+  await expect(edit).toHaveCount(before + 1);
+
+  await page.goto("/admin");
+  const days = page.getByLabel("Ausblenden nach (Tage)");
+  await expect(days).toHaveValue("30");
+  await days.fill("0");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Bitte eine ganze Zahl von 1 bis 365 Tagen angeben.")).toBeVisible();
+  await days.fill("14");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("Frist gespeichert.")).toBeVisible();
+  await page.goto("/community");
+  await expect(page.getByText(/Wer seit 14 Tagen nicht in der App war/)).toBeVisible();
+});

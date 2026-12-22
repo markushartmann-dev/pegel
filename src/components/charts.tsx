@@ -116,7 +116,8 @@ export function EstimateChart({
             axisLine={false}
             minTickGap={32}
           />
-          <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v) => formatNumber(v, 1)} />
+          {/* 0,15 darf nicht als „0,2“ erscheinen – sonst wirkt die Kurve falsch eingezeichnet. */}
+          <YAxis tickLine={false} axisLine={false} width={44} tickFormatter={(v) => formatNumber(v, Math.abs(v * 10 - Math.round(v * 10)) < 1e-6 ? 1 : 2)} />
           <Tooltip
             {...tooltipStyle}
             labelFormatter={(v) => fmt.format(Number(v)) + " Uhr"}

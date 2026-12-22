@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { requireOnboardedUser } from "@/server/page-auth";
 import { listBeverages } from "@/server/services/beverages";
-import { entriesForDay } from "@/server/services/entries";
+import { entriesForDay, recentEntries } from "@/server/services/entries";
 import { activitiesForDay, listActivityTypes } from "@/server/services/activities";
 import { Card, CardHeader, PageHeader, SegmentedLinks } from "@/components/ui";
 import { LogForm } from "@/features/consumption/log-form";
 import { EntryList } from "@/features/consumption/entry-list";
+import { RepeatLast } from "@/features/consumption/repeat-last";
 import { ActivityForm } from "@/features/activities/activity-form";
 import { ActivityList } from "@/features/activities/activity-list";
 import { dayKey, formatDayKey, isValidDayKey } from "@/lib/dates";
@@ -56,7 +57,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
     );
   }
 
-  const [beverages, entries] = await Promise.all([listBeverages(user.id), entriesForDay(user, day)]);
+  const [beverages, entries, [last]] = await Promise.all([listBeverages(user.id), entriesForDay(user, day), isToday ? recentEntries(user, 1) : []]);
   const sum = entries.reduce((a, e) => a + e.alcoholGrams, 0);
   return (
     <>
@@ -71,6 +72,7 @@ export default async function LogPage({ searchParams }: { searchParams: Promise<
         </Card>
         <Card>
           <CardHeader title={isToday ? "Heute erfasst" : formatDayKey(day, "long")} description={entries.length ? `Summe: ${formatGrams(sum)}` : undefined} />
+          {last && <RepeatLast entry={last} />}
           {entries.length ? <EntryList entries={entries} timezone={user.timezone} showDate={false} /> : <p className="text-sm text-fg-muted">Noch nichts erfasst.</p>}
         </Card>
       </div>

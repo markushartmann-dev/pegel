@@ -336,7 +336,7 @@ export async function activityRanking(period: CommunityPeriod, viewerId: string,
     period === "week" ? new Date(now.getTime() - 7 * 86_400_000) : period === "month" ? new Date(now.getTime() - 30 * 86_400_000) : undefined;
   const grouped = await prisma.activityEntry.groupBy({
     by: ["userId"],
-    where: { user: communityParticipantWhere(now), performedAt: since ? { gte: since, lte: now } : { lte: now } },
+    where: { user: await communityParticipantWhere(now), performedAt: since ? { gte: since, lte: now } : { lte: now } },
     _sum: { durationMin: true },
     _count: { _all: true },
   });

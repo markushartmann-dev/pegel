@@ -92,6 +92,7 @@ export async function resetDb() {
   await prisma.user.deleteMany();
   await prisma.rateLimit.deleteMany();
   await prisma.verification.deleteMany();
+  await prisma.appSettings.updateMany({ data: { communityInactiveDays: 30 } });
   // Standardgetränke auf Seed-Werte zurücksetzen (Admin-Tests dürfen sie ändern)
   for (const b of DEFAULT_BEVERAGES) {
     await prisma.beverage.updateMany({

@@ -4,7 +4,7 @@ import { audit } from "../audit";
 import { badRequest, notFound } from "../errors";
 import { roundGrams, totalAlcoholGrams } from "@/lib/calculations/alcohol";
 import { canUseBeverage } from "@/lib/permissions";
-import { entryInputSchema, entryUpdateSchema, historyQuerySchema } from "@/lib/validation";
+import { entryInputSchema, entryRepeatSchema, entryUpdateSchema, historyQuerySchema } from "@/lib/validation";
 import { dayKey, parseLocalDateTime, startOfDay, addDays } from "@/lib/dates";
 import type { CurrentUser } from "../current-user";
 import { Prisma } from "@/generated/prisma/client";
@@ -63,13 +63,8 @@ export function resolveTime(local: string, tz: string, field = "consumedAtLocal"
 export async function createEntry(user: CurrentUser, raw: unknown, headers?: Headers) {
   const input = entryInputSchema.parse(raw);
 
-  // Idempotenz: Wurde dieselbe Anfrage bereits verarbeitet, das bestehende Ergebnis liefern.
-  if (input.clientRequestId) {
-    const existing = await prisma.consumptionEntry.findUnique({
-      where: { userId_clientRequestId: { userId: user.id, clientRequestId: input.clientRequestId } },
-    });
-    if (existing) return { entry: toEntryDTO(existing, user.timezone), duplicate: true };
-  }
+  const existing = await findByRequestId(user, input.clientRequestId);
+  if (existing) return existing;
 
   const beverage = await prisma.beverage.findUnique({ where: { id: input.beverageId } });
   if (!beverage || !canUseBeverage(user, beverage)) throw notFound("Getränk nicht gefunden.");
@@ -80,35 +75,81 @@ export async function createEntry(user: CurrentUser, raw: unknown, headers?: Hea
   const consumedAt = resolveTime(input.consumedAtLocal, input.timezone);
   const grams = roundGrams(totalAlcoholGrams(volumeMl, abv, input.servings));
 
+  return insertEntry(
+    user,
+    {
+      beverageId: beverage.id,
+      beverageName: beverage.name,
+      category: beverage.category,
+      abv,
+      volumeMl,
+      servings: input.servings,
+      alcoholGrams: grams,
+      consumedAt,
+      timezone: input.timezone,
+      note: input.note || null,
+      clientRequestId: input.clientRequestId ?? null,
+    },
+    "entry.created",
+    headers,
+  );
+}
+
+/**
+ * Eintrag mit aktuellem Zeitpunkt wiederholen. Kopiert wird der Snapshot (Menge, Alkoholgehalt, Portionen),
+ * nicht die Notiz. Das klappt deshalb auch, wenn das Getränk inzwischen geändert oder archiviert wurde.
+ */
+export async function repeatEntry(user: CurrentUser, id: string, raw: unknown, headers?: Headers) {
+  const { clientRequestId } = entryRepeatSchema.parse(raw);
+  const existing = await findByRequestId(user, clientRequestId);
+  if (existing) return existing;
+  const e = await loadOwn(user, id);
+  return insertEntry(
+    user,
+    {
+      beverageId: e.beverageId,
+      beverageName: e.beverageName,
+      category: e.category,
+      abv: e.abv,
+      volumeMl: e.volumeMl,
+      servings: e.servings,
+      alcoholGrams: e.alcoholGrams,
+      consumedAt: new Date(),
+      timezone: user.timezone,
+      clientRequestId: clientRequestId ?? null,
+    },
+    "entry.repeated",
+    headers,
+  );
+}
+
+/** Idempotenz: Wurde dieselbe Anfrage bereits verarbeitet, das bestehende Ergebnis liefern. */
+async function findByRequestId(user: CurrentUser, clientRequestId: string | undefined) {
+  if (!clientRequestId) return null;
+  const existing = await prisma.consumptionEntry.findUnique({
+    where: { userId_clientRequestId: { userId: user.id, clientRequestId } },
+  });
+  return existing ? { entry: toEntryDTO(existing, user.timezone), duplicate: true } : null;
+}
+
+async function insertEntry(
+  user: CurrentUser,
+  data: Omit<Prisma.ConsumptionEntryUncheckedCreateInput, "userId">,
+  action: "entry.created" | "entry.repeated",
+  headers?: Headers,
+) {
   try {
     const entry = await prisma.$transaction(async (tx) => {
-      const e = await tx.consumptionEntry.create({
-        data: {
-          userId: user.id,
-          beverageId: beverage.id,
-          beverageName: beverage.name,
-          category: beverage.category,
-          abv,
-          volumeMl,
-          servings: input.servings,
-          alcoholGrams: grams,
-          consumedAt,
-          timezone: input.timezone,
-          note: input.note || null,
-          clientRequestId: input.clientRequestId ?? null,
-        },
-      });
-      await audit({ action: "entry.created", actorId: user.id, entityType: "entry", entityId: e.id, headers }, tx);
+      const e = await tx.consumptionEntry.create({ data: { ...data, userId: user.id } });
+      await audit({ action, actorId: user.id, entityType: "entry", entityId: e.id, headers }, tx);
       return e;
     });
     return { entry: toEntryDTO(entry, user.timezone), duplicate: false };
   } catch (e) {
     // Gleichzeitig doppelt abgeschickt → der andere Request hat gewonnen
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002" && input.clientRequestId) {
-      const existing = await prisma.consumptionEntry.findUniqueOrThrow({
-        where: { userId_clientRequestId: { userId: user.id, clientRequestId: input.clientRequestId } },
-      });
-      return { entry: toEntryDTO(existing, user.timezone), duplicate: true };
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+      const existing = await findByRequestId(user, data.clientRequestId ?? undefined);
+      if (existing) return existing;
     }
     throw e;
   }

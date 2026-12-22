@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/server/page-auth";
 import { listUsers, systemOverview } from "@/server/services/admin";
-import { Badge, Button, Card, Field, Input, LinkButton, Pagination, Select, Stat } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Field, Input, LinkButton, Pagination, Select, Stat } from "@/components/ui";
 import { formatDateTime } from "@/lib/dates";
 import { CreateUserButton } from "@/features/admin/create-user";
+import { CommunityInactivityForm } from "@/features/admin/community-inactivity";
+import { inactiveHiddenCount } from "@/server/services/community";
+import { countLabel } from "@/i18n";
 
 export const metadata: Metadata = { title: "Administration" };
 
@@ -17,7 +20,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
     role: sp.rolle === "USER" || sp.rolle === "ADMIN" ? sp.rolle : undefined,
     page: sp.seite ?? "1",
   };
-  const [data, overview] = await Promise.all([listUsers(query), systemOverview()]);
+  const [data, overview, inactive] = await Promise.all([listUsers(query), systemOverview(), inactiveHiddenCount()]);
   const tz = admin.timezone;
   const dt = (d: Date | null) => (d ? formatDateTime(d, tz) : "–");
   const hrefFor = (p: number) => {
@@ -37,6 +40,14 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: P
         <Stat label="Sicherheitsereignisse (24 h)" value={overview.security24h} sub={<Link href="/admin/protokoll?severity=SECURITY" className="underline">anzeigen</Link>} />
         <Stat label="Fehler (24 h)" value={overview.errors24h} sub={`E-Mail: ${overview.mailEnabled ? "aktiv" : "nicht konfiguriert"} · Push: ${overview.pushEnabled ? "aktiv" : "nicht konfiguriert"}`} />
       </div>
+
+      <Card>
+        <CardHeader
+          title="Inaktive in der Community"
+          description={`Wer so lange nicht in der App war, erscheint bis zum nächsten Besuch nicht mehr in den Rankings. Konto und Daten bleiben erhalten. Derzeit ausgeblendet: ${countLabel(inactive.hidden, "Person", "Personen")}.`}
+        />
+        <CommunityInactivityForm key={inactive.days} days={inactive.days} />
+      </Card>
 
       <Card>
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">

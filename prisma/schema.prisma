@@ -439,3 +439,13 @@ model ActivityEntry {
   @@index([performedAt])
   @@map("activity_entry")
 }
+
+/// Installationsweite Einstellungen (genau eine Zeile, id = 1). Änderbar durch Admins in der App.
+model AppSettings {
+  id                    Int      @id @default(1)
+  /// Tage ohne Anmeldung/Aktivität, nach denen Teilnehmende in der Community ausgeblendet werden
+  communityInactiveDays Int      @default(30)
+  updatedAt             DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("app_settings")
+}

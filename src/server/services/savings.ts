@@ -60,7 +60,7 @@ export async function userSavings(user: SavingsUser, now = new Date()): Promise<
  */
 export async function savingsRanking(period: CommunityPeriod, viewerId: string, now = new Date()) {
   const users = await prisma.user.findMany({
-    where: { ...communityParticipantWhere(now), onboardingCompleted: true },
+    where: { ...(await communityParticipantWhere(now)), onboardingCompleted: true },
     select: { id: true, name: true, timezone: true, createdAt: true, communityDisplay: true, communityPseudonym: true },
   });
   const rows = await Promise.all(
