@@ -25,6 +25,7 @@ A [g] = V [ml] × (Alkoholgehalt [% vol] / 100) × 0,789 g/ml
 | Caipirinha | 40 ml | 40,0 | 12,6 |
 | Hefe-Weißbier Alkoholfrei | 500 ml | 0,5 | 2,0 |
 | Jack Daniel's & Coca-Cola | 330 ml | 10,0 | 26,0 |
+| Old Fashioned | 60 ml | 45,0 | 21,3 |
 
 Die Alkoholgehalte sind typische Startwerte. Eigene Getränke erlauben den genauen Wert vom Etikett; bei der Erfassung kann man Volumen und Alkoholgehalt zusätzlich nur für diesen Eintrag anpassen.
 

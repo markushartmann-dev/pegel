@@ -6,6 +6,11 @@ Alle nennenswerten Änderungen an Pegel. Format nach [Keep a Changelog](https://
 
 ## [Unveröffentlicht]
 
+## [1.7.1] – 2026-12-22
+
+### Hinzugefügt
+- **Old Fashioned als Standardgetränk:** 6 cl Bourbon oder Rye mit 45 % vol, also rund 21 g Alkohol. Erfasst wird wie bei der Caipirinha nur die Spirituose, weil Zucker, Bitters und Schmelzwasser die Alkoholmenge kaum verändern. Bestehende Installationen bekommen das Getränk beim nächsten `sh scripts/update.sh` automatisch.
+
 ## [1.7.0] – 2026-12-22
 
 ### Neu
